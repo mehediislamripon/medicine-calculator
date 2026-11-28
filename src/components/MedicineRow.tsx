@@ -16,33 +16,36 @@ import type { DecimalMark, Line, PriceProblem, QuantityProblem } from '../lib/mo
 import { BillLine } from './BillLine.tsx'
 
 const fieldBox =
-  'flex h-14 items-center rounded-xl border-[1.5px] border-edge bg-field focus-within:border-ink focus-within:ring-3 focus-within:ring-ink/20 has-[[aria-invalid=true]]:border-danger'
-const fieldLabel = 'block text-sm font-medium text-ink-soft'
+  'flex h-14 items-center rounded-control border border-edge bg-field focus-within:border-ink focus-within:ring-3 focus-within:ring-ink/20 has-[[aria-invalid=true]]:border-danger'
+const fieldLabel = 'block text-sm text-print-soft'
 // Field text is 24px: easy to read at arm's length, and above the 16px below which iOS zooms in on focus.
-const fieldText = 'h-full min-w-0 flex-1 bg-transparent text-2xl font-semibold tabular-nums outline-hidden'
+const fieldText = 'h-full min-w-0 flex-1 bg-transparent text-2xl font-medium text-ink tabular-nums outline-hidden'
+
+// The name, the amount and the chevron keep one column each in every row, open or closed.
+const rowColumns = 'grid grid-cols-[minmax(0,1fr)_auto_1.5rem] gap-x-3'
 
 function priceNote(problem: PriceProblem | null, decimalMark: DecimalMark) {
   const mark = decimalMark === ',' ? 'decimal comma' : 'decimal point'
   switch (problem) {
     case 'negative':
-      return 'Prices can’t be negative.'
+      return 'Prices can’t be negative'
     case 'characters':
-      return `Use digits and one ${mark} only.`
+      return `Use digits and one ${mark} only`
     case 'decimals':
-      return 'Prices go to 2 decimal places.'
+      return 'Prices go to 2 decimal places'
     case 'tooLarge':
-      return `Prices can have up to ${MAX_PRICE_DIGITS} digits before the ${mark}.`
+      return `Prices can have up to ${MAX_PRICE_DIGITS} digits before the ${mark}`
     default:
       return null
   }
 }
 
 const QUANTITY_NOTES: Record<QuantityProblem, string> = {
-  negative: 'Quantity can’t be negative.',
-  fraction: 'Enter a whole number.',
-  characters: 'Use digits only.',
-  zero: 'Quantity starts at 1.',
-  tooLarge: `The highest quantity is ${MAX_QUANTITY.toLocaleString('en')}.`,
+  negative: 'Quantity can’t be negative',
+  fraction: 'Enter a whole number',
+  characters: 'Use digits only',
+  zero: 'Quantity starts at 1',
+  tooLarge: `The highest quantity is ${MAX_QUANTITY.toLocaleString('en')}`,
 }
 
 const focusField = (id: string) => document.getElementById(id)?.focus()
@@ -68,10 +71,11 @@ function keepCaret(input: HTMLInputElement, kept: string) {
 
 function FieldNote({ id, children }: { id: string; children: ReactNode }) {
   return (
-    <p id={id} role="status" className="mt-1.5 flex items-start gap-1.5 text-sm leading-snug text-danger empty:hidden">
+    <p id={id} role="status" className="mt-2 flex items-start gap-2 text-sm leading-snug text-danger empty:hidden">
       {children && (
         <>
-          <CircleAlert className="mt-0.5 size-4 shrink-0" />
+          {/* 1px down centres the 18px icon on the note's first line. */}
+          <CircleAlert className="mt-px shrink-0" />
           {children}
         </>
       )}
@@ -93,7 +97,7 @@ function StepButton({ label, className, children, ...rest }: StepButtonProps) {
       aria-label={label}
       // Stops the tap from moving focus, which would open or close the phone's keyboard.
       onMouseDown={(event) => event.preventDefault()}
-      className={`grid h-full w-11 shrink-0 place-items-center hover:bg-rule/60 active:bg-rule disabled:opacity-35 ${className}`}
+      className={`grid h-full w-11 shrink-0 place-items-center text-print-soft transition-colors hover:bg-rule/60 active:bg-rule disabled:opacity-35 ${className}`}
       {...rest}
     >
       {children}
@@ -104,31 +108,38 @@ function StepButton({ label, className, children, ...rest }: StepButtonProps) {
 interface ClosedMedicineProps {
   id: number
   label: string
+  /** False while the label is a stand-in like "Medicine 3", which nobody wrote. */
+  named: boolean
   line: Line
   needsPrice: boolean
   money: Money
   onToggle: (id: number) => void
 }
 
-/** A collapsed medicine: one tappable row that sums the entry up. */
-function ClosedMedicine({ id, label, line, needsPrice, money, onToggle }: ClosedMedicineProps) {
+/**
+ * A collapsed medicine: one tappable row that sums the entry up. Both of its
+ * lines have a fixed height, so a row is as tall with a discount as without.
+ */
+function ClosedMedicine({ id, label, named, line, needsPrice, money, onToggle }: ClosedMedicineProps) {
   return (
     <button
       id={`toggle-${id}`}
       type="button"
       aria-expanded="false"
       onClick={() => onToggle(id)}
-      className="flex w-full items-start gap-3 px-4 py-3 text-left -outline-offset-2 hover:bg-field/60 active:bg-field"
+      className={`${rowColumns} w-full px-4 py-3 text-left -outline-offset-2 transition-colors hover:bg-field active:bg-rule/60`}
     >
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-lg leading-snug font-semibold">{label}</span>
+      <span className="min-w-0">
+        <span className={`block truncate text-lg leading-7 font-medium ${named ? 'text-ink' : 'text-print-soft'}`}>
+          {label}
+        </span>
         {line.isPriced ? (
-          <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-ink-soft tabular-nums">
+          <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 leading-6 text-print-soft tabular-nums">
             <span>
               {money.format(line.unitPrice)} × {line.quantity}
             </span>
             {line.discountPercent > 0 ? (
-              <span className="rounded-[3px] bg-marker px-1.5 font-medium text-on-marker">
+              <span className="rounded-sm bg-marker px-1.5 font-medium text-on-marker">
                 {line.discountPercent}% off
               </span>
             ) : (
@@ -137,23 +148,23 @@ function ClosedMedicine({ id, label, line, needsPrice, money, onToggle }: Closed
           </span>
         ) : needsPrice ? (
           // Started but not priced, so the total is leaving it out: the same flag the total shows.
-          <span className="mt-0.5 flex items-center gap-1.5 text-danger">
-            <CircleAlert className="size-4 shrink-0" />
+          <span className="mt-1 flex items-center gap-2 leading-6 text-danger">
+            <CircleAlert className="shrink-0" />
             No price yet
           </span>
         ) : (
-          <span className="mt-0.5 block text-ink-soft">No price yet</span>
+          <span className="mt-1 block leading-6 text-print-soft">No price yet</span>
         )}
       </span>
 
       {line.isPriced && (
-        <span className="shrink-0 text-right tabular-nums">
-          <span className="block text-xl leading-snug font-bold">
+        <span className="text-right tabular-nums">
+          <span className="block text-xl leading-7 font-medium text-ink">
             <span className="sr-only">After discount </span>
             {money.format(line.total)}
           </span>
           {line.discount > 0 && (
-            <span className="mt-0.5 block text-ink-soft line-through">
+            <span className="mt-1 block leading-6 text-print-faint line-through">
               <span className="sr-only">Before discount </span>
               {money.format(line.subtotal)}
             </span>
@@ -161,7 +172,9 @@ function ClosedMedicine({ id, label, line, needsPrice, money, onToggle }: Closed
         </span>
       )}
 
-      <ChevronDown className="mt-1 size-5 shrink-0 text-ink-soft" />
+      <span className="col-start-3 grid h-7 place-items-center text-print-faint">
+        <ChevronDown />
+      </span>
     </button>
   )
 }
@@ -208,7 +221,7 @@ function OpenMedicine({
   // A zero price is only called out once the field is left, not while "0.50" is being typed.
   const priceIsZero = medicine.price !== '' && !hasPrice && !priceFocused
   const priceMessage =
-    priceNote(priceProblem, money.decimalMark) ?? (priceIsZero ? 'Enter a price above 0.' : null)
+    priceNote(priceProblem, money.decimalMark) ?? (priceIsZero ? 'Enter a price above 0' : null)
   // Prices are stored with a "."; the field shows the decimal mark this device uses.
   const asTyped = (price: string) => price.replace('.', money.decimalMark)
   const shownPrice = asTyped(medicine.price)
@@ -272,15 +285,16 @@ function OpenMedicine({
   }
 
   const currencySign = (
-    <span aria-hidden="true" className="text-2xl font-semibold text-ink-soft">
+    <span aria-hidden="true" className="text-2xl text-print-soft">
       {money.symbol}
     </span>
   )
 
   return (
     // On phones the top margin is the height of the pinned total, so an opened card lands just under it.
-    <div ref={card} className="scroll-mt-32 scroll-mb-2 px-4 pt-2 pb-3 motion-safe:animate-settle md:scroll-mt-6">
-      <div className="flex items-center gap-2">
+    // The 4px on top keeps the name where it sat while the row was closed.
+    <div ref={card} className="scroll-mt-32 scroll-mb-2 px-4 pt-1 pb-3 motion-safe:animate-settle md:scroll-mt-6">
+      <div className={`${rowColumns} items-center`}>
         {/* First in the markup so Tab runs name → price → quantity → discount; shown last. */}
         <button
           id={`toggle-${id}`}
@@ -288,9 +302,10 @@ function OpenMedicine({
           aria-expanded="true"
           aria-label={`Collapse ${label}`}
           onClick={() => onToggle(id)}
-          className="order-last -mr-2 grid size-11 shrink-0 place-items-center rounded-full text-ink-soft hover:bg-field active:bg-rule"
+          // A 44px target centred on the 24px chevron column the closed rows use.
+          className="col-start-3 row-start-1 -mx-2.5 grid size-11 place-items-center rounded-control text-print-faint transition-colors hover:bg-field active:bg-rule"
         >
-          <ChevronDown className="size-5 rotate-180" />
+          <ChevronDown className="rotate-180" />
         </button>
         <input
           id={`name-${id}`}
@@ -307,9 +322,9 @@ function OpenMedicine({
           onChange={(event) => edit({ name: event.target.value })}
           onBlur={() => medicine.name !== medicine.name.trim() && edit({ name: medicine.name.trim() })}
           onKeyDown={nameKeys}
-          className="h-11 min-w-0 flex-1 border-b-[1.5px] border-dashed border-edge bg-transparent text-lg font-semibold outline-hidden placeholder:font-normal placeholder:text-ink-soft focus:border-solid focus:border-ink focus:shadow-[0_1.5px_0_0_var(--color-ink)]"
+          className="col-start-1 row-start-1 h-11 min-w-0 border-b border-dashed border-edge bg-transparent text-lg font-medium text-ink outline-hidden placeholder:font-normal placeholder:text-print-faint focus:border-solid focus:border-ink focus:shadow-[0_1px_0_0_var(--color-ink)]"
         />
-        <span aria-hidden="true" className="shrink-0 text-xl font-bold tabular-nums">
+        <span aria-hidden="true" className="col-start-2 row-start-1 text-xl font-medium text-ink tabular-nums">
           {hasPrice && money.format(line.total)}
         </span>
       </div>
@@ -337,7 +352,7 @@ function OpenMedicine({
             }}
             onBlur={leavePrice}
             onKeyDown={priceKeys}
-            className={`${fieldText} placeholder:font-normal placeholder:text-ink-soft`}
+            className={`${fieldText} placeholder:font-normal placeholder:text-print-faint`}
           />
           {!money.symbolLeads && currencySign}
         </div>
@@ -356,7 +371,7 @@ function OpenMedicine({
               onClick={() => stepQuantity(-1)}
               className="rounded-l-[inherit]"
             >
-              <Minus className="size-5" />
+              <Minus />
             </StepButton>
             <input
               id={`quantity-${id}`}
@@ -378,7 +393,7 @@ function OpenMedicine({
               onClick={() => stepQuantity(1)}
               className="rounded-r-[inherit]"
             >
-              <Plus className="size-5" />
+              <Plus />
             </StepButton>
           </div>
         </div>
@@ -395,19 +410,19 @@ function OpenMedicine({
               className={`${fieldText} w-full appearance-none rounded-[inherit] pr-10 pl-3.5`}
             >
               {DISCOUNT_OPTIONS.map((percent) => (
-                <option key={percent} value={percent} className="bg-paper text-base font-normal text-ink">
+                <option key={percent} value={percent} className="bg-paper text-base font-normal text-print">
                   {percent}%
                 </option>
               ))}
             </select>
-            <ChevronDown className="pointer-events-none absolute right-3 size-5 text-ink-soft" />
+            <ChevronDown className="pointer-events-none absolute right-3 text-print-faint" />
           </div>
         </div>
       </div>
       <FieldNote id={`quantity-note-${id}`}>{quantityProblem && QUANTITY_NOTES[quantityProblem]}</FieldNote>
 
       {hasPrice ? (
-        <dl className="mt-4 space-y-1 border-t border-rule pt-3">
+        <dl className="mt-4 space-y-2 border-t border-rule pt-3">
           <BillLine label="Before discount" note={`${money.format(line.unitPrice)} × ${line.quantity}`}>
             {money.format(line.subtotal)}
           </BillLine>
@@ -417,16 +432,16 @@ function OpenMedicine({
           </BillLine>
         </dl>
       ) : (
-        <p className="mt-4 border-t border-rule pt-3 text-ink-soft">Enter a price to see this medicine’s total.</p>
+        <p className="mt-4 border-t border-rule pt-3 text-print-soft">Enter a price to see this medicine’s total</p>
       )}
 
       {canRemove && (
         <button
           type="button"
           onClick={() => onRemove(id)}
-          className="mt-1 -ml-2.5 inline-flex h-11 items-center gap-1.5 rounded-full px-2.5 font-medium text-danger hover:bg-danger/10 active:bg-danger/20"
+          className="mt-1 -ml-2.5 inline-flex h-11 items-center gap-2 rounded-control px-2.5 font-medium text-danger transition-colors hover:bg-danger/10 active:bg-danger/20"
         >
-          <Trash2 className="size-4.5 shrink-0" />
+          <Trash2 className="shrink-0" />
           Remove
         </button>
       )}
@@ -480,6 +495,7 @@ export const MedicineRow = memo(function MedicineRow({
         <ClosedMedicine
           id={medicine.id}
           label={label}
+          named={medicine.name.trim() !== ''}
           line={line}
           needsPrice={!line.isPriced && !isUntouched(medicine)}
           money={money}

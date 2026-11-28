@@ -18,7 +18,7 @@ const LINKEDIN_OUTLINE: LucideIconNode[] = [
 export const LinkedInIcon = (props: LucideProps) => <Icon iconNode={LINKEDIN_OUTLINE} {...props} />
 
 /** The app's mark: a two-tone capsule in the bill's ink and highlighter. */
-export function CapsuleMark({ className = 'size-7' }: { className?: string }) {
+export function CapsuleMark({ className = 'size-6' }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" className={`shrink-0 ${className}`}>
       <g transform="rotate(-45 12 12)">

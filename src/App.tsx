@@ -78,9 +78,10 @@ export default function App() {
     <>
       {/* The space at the end clears the pinned developer credit, with room above it for the undo notice. */}
       <div className="mx-auto max-w-5xl pb-[calc(var(--credit-bar)+5rem)] md:grid md:grid-cols-[minmax(0,1fr)_19rem] md:gap-x-6 md:px-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-x-10 lg:px-8">
-        <header className="flex items-center justify-between gap-2 px-4 pt-3 pb-1 md:col-span-2 md:px-0 md:pt-8 md:pb-5">
+        {/* On phones the header shares the cards' 12px edge, so Clear all lines up with the list. */}
+        <header className="flex items-center justify-between gap-2 px-3 pt-3 pb-1 md:col-span-2 md:px-0 md:pt-8 md:pb-5">
           {/* A step smaller on the narrowest phones, so the title and the button both fit. */}
-          <h1 className="flex min-w-0 items-center gap-2 text-xl font-bold max-[359px]:text-lg">
+          <h1 className="flex min-w-0 items-center gap-2 text-lg font-semibold max-[359px]:text-base">
             <CapsuleMark />
             <span className="truncate">Medicine calculator</span>
           </h1>
@@ -88,9 +89,9 @@ export default function App() {
             type="button"
             onClick={clearAll}
             disabled={nothingToClear}
-            className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full border border-rule bg-paper pr-3.5 pl-2.5 font-semibold hover:bg-field active:bg-rule disabled:opacity-45"
+            className="inline-flex h-11 shrink-0 items-center gap-2 rounded-control border border-rule bg-paper pr-4 pl-3 font-medium transition-colors hover:bg-field active:bg-rule disabled:opacity-45"
           >
-            <Eraser className="size-4.5 shrink-0" />
+            <Eraser className="shrink-0 text-print-soft" />
             Clear all
           </button>
         </header>
@@ -120,9 +121,9 @@ export default function App() {
             ref={addButton}
             type="button"
             onClick={() => openAndFocus({ type: 'add' })}
-            className="mt-3 flex h-14 w-full items-center justify-center gap-2 rounded-full bg-ink text-lg font-semibold text-paper hover:opacity-90 active:opacity-80"
+            className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-control bg-ink text-lg font-medium text-paper transition-opacity hover:opacity-90 active:opacity-80"
           >
-            <Plus className="size-5 shrink-0" />
+            <Plus className="shrink-0" />
             Add medicine
           </button>
         </main>

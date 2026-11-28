@@ -19,12 +19,12 @@ function heroSize(amount: string) {
 
 function TotalLine({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
-    <div className="flex items-baseline gap-1.5 md:gap-2">
+    <div className="flex items-baseline gap-2">
       {/* On wide screens the label gets the same dotted leader as the bill lines. */}
       <dt className="md:flex md:flex-1 md:items-baseline md:gap-2 md:after:min-w-4 md:after:flex-1 md:after:-translate-y-1 md:after:border-b-2 md:after:border-dotted md:after:border-on-highlight/40">
         {label}
       </dt>
-      <dd className="font-semibold tabular-nums">{children}</dd>
+      <dd className="font-medium tabular-nums">{children}</dd>
     </div>
   )
 }
@@ -53,16 +53,19 @@ export function Summary({ totals, counted, uncounted, money }: SummaryProps) {
       <div className="rounded-2xl bg-highlight px-4 py-3 text-on-highlight selection:bg-on-highlight selection:text-highlight md:p-6">
         <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1 md:block">
           <div className="md:flex md:items-baseline md:justify-between md:gap-3">
-            <h2 id="to-pay" className="text-lg leading-tight font-semibold">
+            <h2 id="to-pay" className="text-lg leading-tight font-medium">
               To pay
             </h2>
-            <p className="flex items-center gap-1 text-sm leading-tight">
+            <p className="flex items-center gap-2 text-sm leading-tight">
               {/* Flags a total that leaves out a medicine still waiting for its price. */}
-              {uncounted > 0 && <CircleAlert className="size-4 shrink-0" />}
+              {uncounted > 0 && <CircleAlert className="shrink-0" />}
               {countLabel(counted, uncounted)}
             </p>
           </div>
-          <output className={`ml-auto block leading-none font-bold tabular-nums md:mt-3 ${heroSize(toPay)}`}>
+          {/* The one figure written in ballpoint on the highlighter; the labels around it are the printed form. */}
+          <output
+            className={`ml-auto block leading-none font-semibold text-ink-on-highlight tabular-nums md:mt-3 ${heroSize(toPay)}`}
+          >
             <span className="sr-only">To pay </span>
             {toPay}
           </output>

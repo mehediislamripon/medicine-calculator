@@ -26,14 +26,16 @@ export function UndoNotice({ undo, dispatch }: UndoNoticeProps) {
       className="pointer-events-none fixed inset-x-0 bottom-(--credit-bar) z-30 flex justify-center p-4"
     >
       {undo && (
-        <div className="pointer-events-auto flex items-center gap-1 rounded-full bg-ink py-1.5 pr-1.5 pl-5 text-paper shadow-lg motion-safe:animate-rise">
+        // Printed in reverse: the page's text colour as the surface. The 16px corner less the 6px
+        // padding leaves the button the 10px corner every other control has.
+        <div className="pointer-events-auto flex items-center gap-1 rounded-2xl bg-print py-1.5 pr-1.5 pl-5 text-paper shadow-lg motion-safe:animate-rise">
           <span>{undo.message}</span>
           <button
             type="button"
             onClick={() => dispatch({ type: 'undo' })}
-            className="inline-flex h-11 items-center gap-1.5 rounded-full px-3.5 font-semibold outline-paper hover:bg-paper/15 active:bg-paper/25"
+            className="inline-flex h-11 items-center gap-2 rounded-control pr-4 pl-3 font-medium outline-paper transition-colors hover:bg-paper/15 active:bg-paper/25"
           >
-            <Undo2 className="size-4.5 shrink-0" />
+            <Undo2 className="shrink-0" />
             Undo
           </button>
         </div>
