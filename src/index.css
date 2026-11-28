@@ -1,0 +1,111 @@
+@import "tailwindcss";
+
+/*
+ * The look: ballpoint-blue ink on white bill paper. Highlighter yellow is kept
+ * for the amount to pay and for discounts. Every colour is a token, so the dark
+ * theme further down only has to restate the tokens.
+ */
+@theme {
+  --font-sans: "Archivo Narrow Variable", ui-sans-serif, system-ui, sans-serif;
+
+  /* A narrow face reads small, so the everyday sizes sit a step above the defaults. */
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.4;
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.45;
+
+  --color-*: initial;
+  --color-desk: #eef0f8;
+  --color-paper: #ffffff;
+  --color-field: #f4f6fd;
+  --color-rule: #d9ddf0;
+  --color-edge: #8189bd;
+  --color-ink: #1b2b96;
+  --color-ink-soft: #56609a;
+  --color-highlight: #ffe35a;
+  --color-on-highlight: #1b2b96;
+  --color-marker: #fff1a8;
+  --color-on-marker: #1b2b96;
+  --color-danger: #c8242f;
+
+  --animate-settle: settle 160ms ease-out;
+  --animate-rise: rise 200ms ease-out;
+
+  @keyframes settle {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+}
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+    -webkit-tap-highlight-color: transparent;
+
+    /*
+     * Height of the developer credit pinned to the foot of the screen, including
+     * the strip an iPhone keeps for its home indicator. The page pads its end by
+     * this much, and the undo notice floats above it.
+     */
+    --credit-bar: calc(3.5rem + env(safe-area-inset-bottom));
+    /* Whatever the browser scrolls into view (a focused field, an opened medicine) stops short of that bar. */
+    scroll-padding-bottom: var(--credit-bar);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --color-desk: #0e1335;
+      --color-paper: #171d4b;
+      --color-field: #1e2660;
+      --color-rule: #2c3572;
+      --color-edge: #6c78c6;
+      --color-ink: #e4e8ff;
+      --color-ink-soft: #a8b1e6;
+      --color-highlight: #ffe35a;
+      --color-on-highlight: #18247f;
+      --color-marker: #454019;
+      --color-on-marker: #ffe98a;
+      --color-danger: #ff9a9e;
+    }
+  }
+
+  body {
+    background-color: var(--color-desk);
+    color: var(--color-ink);
+    /* The page runs edge to edge (viewport-fit=cover), so step clear of a notch when the phone is on its side. */
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+
+  /* Selected text looks run over with the highlighter. Fields select their contents on focus. */
+  ::selection {
+    background-color: var(--color-highlight);
+    color: var(--color-on-highlight);
+  }
+
+  /* No double-tap-to-zoom delay on the controls that get tapped in a hurry. */
+  button,
+  select,
+  label {
+    touch-action: manipulation;
+  }
+
+  button:enabled,
+  select {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+}

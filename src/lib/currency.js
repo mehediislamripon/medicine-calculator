@@ -1,0 +1,33 @@
+// The calculator works in Bangladeshi taka only.
+const CURRENCY = 'BDT'
+const PAISA_PER_TAKA = 100
+
+/**
+ * How taka amounts are written on this device: the ৳ sign, and a formatter for
+ * amounts held in paisa. Grouping, the decimal mark and the sign's position
+ * follow the device's locale; digits stay 0-9 to match what is typed into the
+ * fields.
+ */
+export function createMoney(locale) {
+  const formatter = new Intl.NumberFormat(locale, {
+    style: 'currency',
+    currency: CURRENCY,
+    currencyDisplay: 'narrowSymbol',
+    numberingSystem: 'latn',
+  })
+  const format = (paisa) => formatter.format(paisa / PAISA_PER_TAKA)
+
+  const parts = formatter.formatToParts(0)
+  const signAt = parts.findIndex((part) => part.type === 'currency')
+  const decimalMark = parts.find((part) => part.type === 'decimal')?.value
+
+  return {
+    symbol: parts[signAt]?.value ?? CURRENCY,
+    symbolLeads: signAt < parts.findIndex((part) => part.type === 'integer'),
+    /** "," where the device writes 12,50 and "." where it writes 12.50. */
+    decimalMark: decimalMark === ',' ? ',' : '.',
+    format,
+    /** An amount taken off the bill: "−৳36.00", or a plain zero when nothing comes off. */
+    formatDeduction: (paisa) => (paisa > 0 ? `−${format(paisa)}` : format(0)),
+  }
+}

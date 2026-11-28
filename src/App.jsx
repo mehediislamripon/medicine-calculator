@@ -1,0 +1,134 @@
+import { Eraser, Plus } from 'lucide-react'
+import { useCallback, useEffect, useLayoutEffect, useReducer, useRef } from 'react'
+import { flushSync } from 'react-dom'
+import { billReducer, createBill, isPristine, isUntouched } from './bill.js'
+import { Credit } from './components/Credit.jsx'
+import { CapsuleMark } from './components/Icons.jsx'
+import { MedicineRow } from './components/MedicineRow.jsx'
+import { Summary } from './components/Summary.jsx'
+import { UndoNotice } from './components/UndoNotice.jsx'
+import { createMoney } from './lib/currency.js'
+import { calculateLine, calculateTotals } from './lib/money.js'
+import { loadSaved, save } from './lib/storage.js'
+
+// How taka amounts are written on this device. That cannot change while the page is open.
+const money = createMoney()
+
+/** Picks up where this device left off, or starts a blank bill. */
+const loadBill = () => createBill(loadSaved()?.medicines)
+
+export default function App() {
+  const [bill, dispatch] = useReducer(billReducer, undefined, loadBill)
+  const { medicines, openId, undo } = bill
+
+  const lines = medicines.map((medicine) => calculateLine(medicine))
+  const totals = calculateTotals(lines)
+  const counted = lines.filter((line) => line.isPriced).length
+  // Medicines that were started but have no usable price yet, so the total leaves them out.
+  const uncounted = medicines.filter((medicine, index) => !lines[index].isPriced && !isUntouched(medicine)).length
+  const nothingToClear = medicines.length === 1 && isPristine(medicines[0])
+
+  // The list survives a reload: phones often drop a background tab while you pay or check a message.
+  useEffect(() => {
+    save({ medicines })
+  }, [medicines])
+
+  const latestBill = useRef(bill)
+  useLayoutEffect(() => {
+    latestBill.current = bill
+  })
+
+  const addButton = useRef(null)
+
+  /**
+   * Opens a medicine and puts the cursor in its price. The update is flushed
+   * so the field exists before the tap or key press is over; phones only raise
+   * the keyboard for a focus that happens during one.
+   */
+  const openAndFocus = useCallback((action) => {
+    flushSync(() => dispatch(action))
+    document.getElementById(`price-${latestBill.current.openId}`)?.focus()
+  }, [])
+
+  const advance = useCallback((id) => openAndFocus({ type: 'advance', id }), [openAndFocus])
+
+  /**
+   * A row's button and its open card's collapse button are one control in two
+   * states. Each replaces the other on screen, so focus is handed across.
+   */
+  const toggle = useCallback((id) => {
+    flushSync(() => dispatch({ type: 'toggle', id }))
+    document.getElementById(`toggle-${id}`)?.focus({ preventScroll: true })
+  }, [])
+
+  // What was focused is gone after these two, so focus moves to the next likely step.
+  // Without scrolling: removing a medicine should not throw you to the foot of the list.
+  const remove = useCallback((id) => {
+    flushSync(() => dispatch({ type: 'remove', id }))
+    addButton.current?.focus({ preventScroll: true })
+  }, [])
+
+  function clearAll() {
+    flushSync(() => dispatch({ type: 'clear' }))
+    addButton.current?.focus({ preventScroll: true })
+  }
+
+  return (
+    <>
+      {/* The space at the end clears the pinned developer credit, with room above it for the undo notice. */}
+      <div className="mx-auto max-w-5xl pb-[calc(var(--credit-bar)+5rem)] md:grid md:grid-cols-[minmax(0,1fr)_19rem] md:gap-x-6 md:px-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-x-10 lg:px-8">
+        <header className="flex items-center justify-between gap-2 px-4 pt-3 pb-1 md:col-span-2 md:px-0 md:pt-8 md:pb-5">
+          {/* A step smaller on the narrowest phones, so the title and the button both fit. */}
+          <h1 className="flex min-w-0 items-center gap-2 text-xl font-bold max-[359px]:text-lg">
+            <CapsuleMark />
+            <span className="truncate">Medicine calculator</span>
+          </h1>
+          <button
+            type="button"
+            onClick={clearAll}
+            disabled={nothingToClear}
+            className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full border border-rule bg-paper pr-3.5 pl-2.5 font-semibold hover:bg-field active:bg-rule disabled:opacity-45"
+          >
+            <Eraser className="size-4.5 shrink-0" />
+            Clear all
+          </button>
+        </header>
+
+        <Summary totals={totals} counted={counted} uncounted={uncounted} money={money} />
+
+        <main className="px-3 md:col-start-1 md:row-start-2 md:px-0">
+          <h2 className="sr-only">Medicines</h2>
+          <ol role="list" className="divide-y divide-rule overflow-clip rounded-2xl border border-rule bg-paper">
+            {medicines.map((medicine, index) => (
+              <MedicineRow
+                key={medicine.id}
+                medicine={medicine}
+                index={index}
+                isOpen={medicine.id === openId}
+                canRemove={medicines.length > 1 || !isUntouched(medicine)}
+                money={money}
+                dispatch={dispatch}
+                onToggle={toggle}
+                onAdvance={advance}
+                onRemove={remove}
+              />
+            ))}
+          </ol>
+
+          <button
+            ref={addButton}
+            type="button"
+            onClick={() => openAndFocus({ type: 'add' })}
+            className="mt-3 flex h-14 w-full items-center justify-center gap-2 rounded-full bg-ink text-lg font-semibold text-paper hover:opacity-90 active:opacity-80"
+          >
+            <Plus className="size-5 shrink-0" />
+            Add medicine
+          </button>
+        </main>
+      </div>
+
+      <Credit />
+      <UndoNotice undo={undo} dispatch={dispatch} />
+    </>
+  )
+}

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <!--
+      viewport-fit=cover lets the bar at the foot of the screen reach the bottom edge of a notched phone.
+      interactive-widget=resizes-visual keeps that bar behind the on-screen keyboard instead of riding on top of it.
+    -->
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-visual"
+    />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#eef0f8" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0e1335" media="(prefers-color-scheme: dark)" />
+    <!-- Stops phones from turning long amounts into "call this number" links. -->
+    <meta name="format-detection" content="telephone=no" />
+    <meta
+      name="description"
+      content="Add up medicine prices at the pharmacy counter, with a separate discount for each medicine."
+    />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Medicine price calculator</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
