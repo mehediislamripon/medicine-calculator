@@ -1,6 +1,9 @@
 import { ChevronDown, CircleAlert, Minus, Plus, Trash2 } from 'lucide-react'
 import { memo, useLayoutEffect, useRef, useState } from 'react'
-import { isUntouched, medicineLabel, NAME_LIMIT } from '../bill.js'
+import type { ChangeEvent, ComponentProps, Dispatch, FocusEvent, KeyboardEvent, ReactNode } from 'react'
+import { isUntouched, medicineLabel, NAME_LIMIT } from '../bill.ts'
+import type { BillAction, Medicine, MedicineChanges } from '../bill.ts'
+import type { Money } from '../lib/currency.ts'
 import {
   calculateLine,
   DISCOUNT_OPTIONS,
@@ -8,8 +11,9 @@ import {
   editQuantity,
   MAX_PRICE_DIGITS,
   MAX_QUANTITY,
-} from '../lib/money.js'
-import { BillLine } from './BillLine.jsx'
+} from '../lib/money.ts'
+import type { DecimalMark, Line, PriceProblem, QuantityProblem } from '../lib/money.ts'
+import { BillLine } from './BillLine.tsx'
 
 const fieldBox =
   'flex h-14 items-center rounded-xl border-[1.5px] border-edge bg-field focus-within:border-ink focus-within:ring-3 focus-within:ring-ink/20 has-[[aria-invalid=true]]:border-danger'
@@ -17,7 +21,7 @@ const fieldLabel = 'block text-sm font-medium text-ink-soft'
 // Field text is 24px: easy to read at arm's length, and above the 16px below which iOS zooms in on focus.
 const fieldText = 'h-full min-w-0 flex-1 bg-transparent text-2xl font-semibold tabular-nums outline-hidden'
 
-function priceNote(problem, decimalMark) {
+function priceNote(problem: PriceProblem | null, decimalMark: DecimalMark) {
   const mark = decimalMark === ',' ? 'decimal comma' : 'decimal point'
   switch (problem) {
     case 'negative':
@@ -33,7 +37,7 @@ function priceNote(problem, decimalMark) {
   }
 }
 
-const QUANTITY_NOTES = {
+const QUANTITY_NOTES: Record<QuantityProblem, string> = {
   negative: 'Quantity can’t be negative.',
   fraction: 'Enter a whole number.',
   characters: 'Use digits only.',
@@ -41,10 +45,10 @@ const QUANTITY_NOTES = {
   tooLarge: `The highest quantity is ${MAX_QUANTITY.toLocaleString('en')}.`,
 }
 
-const focusField = (id) => document.getElementById(id)?.focus()
+const focusField = (id: string) => document.getElementById(id)?.focus()
 
 /** Selects a field's contents when it gains focus, so typing replaces what was there. */
-function selectContents(event) {
+function selectContents(event: FocusEvent<HTMLInputElement>) {
   const input = event.currentTarget
   const contents = input.value
   input.select()
@@ -56,13 +60,13 @@ function selectContents(event) {
 }
 
 /** When an edit is refused React rewrites the field and the caret jumps to the end. Put it back. */
-function keepCaret(input, kept) {
-  const caret = input.selectionStart - (input.value.length - kept.length)
+function keepCaret(input: HTMLInputElement, kept: string) {
+  const caret = (input.selectionStart ?? 0) - (input.value.length - kept.length)
   const clamped = Math.max(0, Math.min(kept.length, caret))
   queueMicrotask(() => input.setSelectionRange(clamped, clamped))
 }
 
-function FieldNote({ id, children }) {
+function FieldNote({ id, children }: { id: string; children: ReactNode }) {
   return (
     <p id={id} role="status" className="mt-1.5 flex items-start gap-1.5 text-sm leading-snug text-danger empty:hidden">
       {children && (
@@ -75,7 +79,12 @@ function FieldNote({ id, children }) {
   )
 }
 
-function StepButton({ label, className, children, ...rest }) {
+interface StepButtonProps extends ComponentProps<'button'> {
+  label: string
+  className: string
+}
+
+function StepButton({ label, className, children, ...rest }: StepButtonProps) {
   return (
     <button
       type="button"
@@ -92,8 +101,17 @@ function StepButton({ label, className, children, ...rest }) {
   )
 }
 
+interface ClosedMedicineProps {
+  id: number
+  label: string
+  line: Line
+  needsPrice: boolean
+  money: Money
+  onToggle: (id: number) => void
+}
+
 /** A collapsed medicine: one tappable row that sums the entry up. */
-function ClosedMedicine({ id, label, line, needsPrice, money, onToggle }) {
+function ClosedMedicine({ id, label, line, needsPrice, money, onToggle }: ClosedMedicineProps) {
   return (
     <button
       id={`toggle-${id}`}
@@ -148,6 +166,19 @@ function ClosedMedicine({ id, label, line, needsPrice, money, onToggle }) {
   )
 }
 
+interface OpenMedicineProps {
+  medicine: Medicine
+  index: number
+  label: string
+  line: Line
+  canRemove: boolean
+  money: Money
+  dispatch: Dispatch<BillAction>
+  onToggle: (id: number) => void
+  onAdvance: (id: number) => void
+  onRemove: (id: number) => void
+}
+
 /** The medicine being worked on: its fields, and the sum they produce. */
 function OpenMedicine({
   medicine,
@@ -160,29 +191,29 @@ function OpenMedicine({
   onToggle,
   onAdvance,
   onRemove,
-}) {
+}: OpenMedicineProps) {
   const { id } = medicine
-  const card = useRef(null)
-  const [priceProblem, setPriceProblem] = useState(null)
+  const card = useRef<HTMLDivElement>(null)
+  const [priceProblem, setPriceProblem] = useState<PriceProblem | null>(null)
   const [priceFocused, setPriceFocused] = useState(false)
-  const [quantityProblem, setQuantityProblem] = useState(null)
+  const [quantityProblem, setQuantityProblem] = useState<QuantityProblem | null>(null)
 
   // Opening a medicine closes the one that was open, which shifts the page. Keep this one in view.
   useLayoutEffect(() => {
-    card.current.scrollIntoView({ block: 'nearest' })
+    card.current?.scrollIntoView({ block: 'nearest' })
   }, [])
 
-  const edit = (changes) => dispatch({ type: 'edit', id, changes })
+  const edit = (changes: MedicineChanges) => dispatch({ type: 'edit', id, changes })
   const hasPrice = line.unitPrice > 0
   // A zero price is only called out once the field is left, not while "0.50" is being typed.
   const priceIsZero = medicine.price !== '' && !hasPrice && !priceFocused
   const priceMessage =
     priceNote(priceProblem, money.decimalMark) ?? (priceIsZero ? 'Enter a price above 0.' : null)
   // Prices are stored with a "."; the field shows the decimal mark this device uses.
-  const asTyped = (price) => price.replace('.', money.decimalMark)
+  const asTyped = (price: string) => price.replace('.', money.decimalMark)
   const shownPrice = asTyped(medicine.price)
 
-  function changePrice(event) {
+  function changePrice(event: ChangeEvent<HTMLInputElement>) {
     const input = event.target
     const { value, problem } = editPrice(medicine.price, input.value, money.decimalMark)
     setPriceProblem(problem)
@@ -196,7 +227,7 @@ function OpenMedicine({
     if (medicine.price.endsWith('.')) edit({ price: medicine.price.slice(0, -1) })
   }
 
-  function changeQuantity(event) {
+  function changeQuantity(event: ChangeEvent<HTMLInputElement>) {
     const input = event.target
     const { value, problem } = editQuantity(medicine.quantity, input.value)
     setQuantityProblem(problem)
@@ -209,26 +240,26 @@ function OpenMedicine({
     if (medicine.quantity === '') edit({ quantity: '1' })
   }
 
-  function stepQuantity(change) {
+  function stepQuantity(change: number) {
     setQuantityProblem(null)
     edit({ quantity: String(Math.min(MAX_QUANTITY, Math.max(1, line.quantity + change))) })
   }
 
-  function nameKeys(event) {
+  function nameKeys(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
       event.preventDefault()
       focusField(`price-${id}`)
     }
   }
 
-  function priceKeys(event) {
+  function priceKeys(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key === 'Enter') {
       event.preventDefault()
       focusField(`quantity-${id}`)
     }
   }
 
-  function quantityKeys(event) {
+  function quantityKeys(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
       event.preventDefault()
       stepQuantity(event.key === 'ArrowUp' ? 1 : -1)
@@ -373,7 +404,7 @@ function OpenMedicine({
           </div>
         </div>
       </div>
-      <FieldNote id={`quantity-note-${id}`}>{QUANTITY_NOTES[quantityProblem]}</FieldNote>
+      <FieldNote id={`quantity-note-${id}`}>{quantityProblem && QUANTITY_NOTES[quantityProblem]}</FieldNote>
 
       {hasPrice ? (
         <dl className="mt-4 space-y-1 border-t border-rule pt-3">
@@ -403,6 +434,18 @@ function OpenMedicine({
   )
 }
 
+interface MedicineRowProps {
+  medicine: Medicine
+  index: number
+  isOpen: boolean
+  canRemove: boolean
+  money: Money
+  dispatch: Dispatch<BillAction>
+  onToggle: (id: number) => void
+  onAdvance: (id: number) => void
+  onRemove: (id: number) => void
+}
+
 /** One medicine in the list. Only the one being worked on is open; the rest stay as summary rows. */
 export const MedicineRow = memo(function MedicineRow({
   medicine,
@@ -414,7 +457,7 @@ export const MedicineRow = memo(function MedicineRow({
   onToggle,
   onAdvance,
   onRemove,
-}) {
+}: MedicineRowProps) {
   const line = calculateLine(medicine)
   const label = medicineLabel(medicine, index)
 

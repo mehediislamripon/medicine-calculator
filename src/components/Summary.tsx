@@ -1,20 +1,23 @@
 import { CircleAlert } from 'lucide-react'
+import type { ReactNode } from 'react'
+import type { Money } from '../lib/currency.ts'
+import type { Totals } from '../lib/money.ts'
 
-function countLabel(counted, uncounted) {
+function countLabel(counted: number, uncounted: number) {
   if (uncounted > 0) return `${counted} of ${counted + uncounted} priced`
   if (counted === 0) return 'Nothing priced yet'
   return counted === 1 ? '1 medicine' : `${counted} medicines`
 }
 
 /** The amount to pay is set as large as its length allows, so it never spills out of the slab. */
-function heroSize(amount) {
+function heroSize(amount: string) {
   if (amount.length <= 9) return 'text-[2.5rem] md:text-6xl'
   if (amount.length <= 12) return 'text-3xl md:text-5xl'
   if (amount.length <= 15) return 'text-2xl md:text-4xl'
   return 'text-xl md:text-3xl'
 }
 
-function TotalLine({ label, children }) {
+function TotalLine({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
     <div className="flex items-baseline gap-1.5 md:gap-2">
       {/* On wide screens the label gets the same dotted leader as the bill lines. */}
@@ -26,11 +29,20 @@ function TotalLine({ label, children }) {
   )
 }
 
+interface SummaryProps {
+  totals: Totals
+  /** Medicines with a price, which the total adds up. */
+  counted: number
+  /** Medicines that were started but have no usable price yet, so the total leaves them out. */
+  uncounted: number
+  money: Money
+}
+
 /**
  * The calculator's display: what the whole bill comes to. It stays pinned to
  * the top of a phone screen (clear of the keyboard) and to the side on wider ones.
  */
-export function Summary({ totals, counted, uncounted, money }) {
+export function Summary({ totals, counted, uncounted, money }: SummaryProps) {
   const toPay = money.format(totals.total)
 
   return (

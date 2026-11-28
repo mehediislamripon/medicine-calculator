@@ -1,10 +1,17 @@
 import { Undo2 } from 'lucide-react'
 import { useEffect } from 'react'
+import type { Dispatch } from 'react'
+import type { BillAction, Snapshot } from '../bill.ts'
 
 const VISIBLE_FOR_MS = 7000
 
+interface UndoNoticeProps {
+  undo: Snapshot | null
+  dispatch: Dispatch<BillAction>
+}
+
 /** Shown briefly after a medicine is removed or the list is cleared, in case it was a slip of the thumb. */
-export function UndoNotice({ undo, dispatch }) {
+export function UndoNotice({ undo, dispatch }: UndoNoticeProps) {
   useEffect(() => {
     if (!undo) return
     const timer = setTimeout(() => dispatch({ type: 'dismissUndo' }), VISIBLE_FOR_MS)

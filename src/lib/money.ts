@@ -14,16 +14,32 @@ const PRICE_DECIMALS = 2
 // These are the code points of each script's zero.
 const NATIVE_ZEROS = [0x0660, 0x06f0, 0x0966, 0x09e6]
 
-function toAsciiDigits(text) {
+function toAsciiDigits(text: string) {
   return text.replace(/\p{Nd}/gu, (digit) => {
-    const code = digit.codePointAt(0)
+    // Each match is a single digit, so it always has a code point.
+    const code = digit.codePointAt(0)!
     const zero = NATIVE_ZEROS.find((start) => code >= start && code < start + 10)
     return zero === undefined ? digit : String(code - zero)
   })
 }
 
-const refuse = (previous, problem) => ({ value: previous, problem })
-const accept = (value) => ({ value, problem: null })
+/** The mark a device writes between taka and paisa. */
+export type DecimalMark = '.' | ','
+
+/** Why an edit to the price field was refused. */
+export type PriceProblem = 'negative' | 'characters' | 'decimals' | 'tooLarge'
+
+/** Why an edit to the quantity field was refused. */
+export type QuantityProblem = 'negative' | 'fraction' | 'characters' | 'zero' | 'tooLarge'
+
+/** What a field holds after an edit, and the reason if the edit was refused. */
+export interface FieldEdit<Problem extends string> {
+  value: string
+  problem: Problem | null
+}
+
+const refuse = <Problem extends string>(previous: string, problem: Problem) => ({ value: previous, problem })
+const accept = (value: string) => ({ value, problem: null })
 
 // Amounts written with thousands separators, as a pasted price may be.
 const GROUPED = {
@@ -40,7 +56,7 @@ const GROUPED = {
  * mark the device shows, which settles whether "1,250" is a pasted
  * one thousand two hundred and fifty or a third decimal being typed.
  */
-export function editPrice(previous, typed, decimalMark = '.') {
+export function editPrice(previous: string, typed: string, decimalMark: DecimalMark = '.'): FieldEdit<PriceProblem> {
   // A pasted "৳ 1,250.50" loses its currency sign and spaces.
   let text = toAsciiDigits(typed).replace(/[\s\p{Sc}]/gu, '')
 
@@ -63,7 +79,7 @@ export function editPrice(previous, typed, decimalMark = '.') {
 }
 
 /** The quantity counterpart of `editPrice`: whole numbers from 1 to MAX_QUANTITY. */
-export function editQuantity(previous, typed) {
+export function editQuantity(previous: string, typed: string): FieldEdit<QuantityProblem> {
   const text = toAsciiDigits(typed).replace(/\s/g, '')
 
   if (/[-−]/.test(text)) return refuse(previous, 'negative')
@@ -77,20 +93,38 @@ export function editQuantity(previous, typed) {
 }
 
 /** A typed price in paisa: "12.5" becomes 1250. Empty text counts as 0. */
-export function toPaisa(price) {
+export function toPaisa(price: string): number {
   const [taka, paisa = ''] = price.split('.')
   return Number(taka + paisa.padEnd(PRICE_DECIMALS, '0'))
 }
 
 /** A percentage of an amount, rounded half up to a whole paisa. */
-export function percentOf(amount, percent) {
+export function percentOf(amount: number, percent: number): number {
   const scaled = amount * percent
   const remainder = scaled % 100
   return (scaled - remainder) / 100 + (remainder >= 50 ? 1 : 0)
 }
 
+/** What a medicine's figures are worked out from: its price and quantity as typed, and its percentage off. */
+export interface LineInput {
+  price: string
+  quantity: string
+  discount: number
+}
+
+/** The figures for one medicine. Amounts are in paisa. */
+export interface Line {
+  unitPrice: number
+  quantity: number
+  subtotal: number
+  discountPercent: number
+  discount: number
+  total: number
+  isPriced: boolean
+}
+
 /** Every figure shown for one medicine, in paisa. */
-export function calculateLine(medicine) {
+export function calculateLine(medicine: LineInput): Line {
   const unitPrice = toPaisa(medicine.price)
   const quantity = Number(medicine.quantity)
   const subtotal = unitPrice * quantity
@@ -107,11 +141,14 @@ export function calculateLine(medicine) {
   }
 }
 
+/** The whole bill's figures, in paisa. */
+export type Totals = Pick<Line, 'subtotal' | 'discount' | 'total'>
+
 /**
  * Adds the lines up. Each line was discounted and rounded on its own, so the
  * three totals always agree with the lines above them.
  */
-export function calculateTotals(lines) {
+export function calculateTotals(lines: Line[]): Totals {
   const totals = { subtotal: 0, discount: 0, total: 0 }
   for (const line of lines) {
     totals.subtotal += line.subtotal

@@ -8,17 +8,21 @@ import {
   editQuantity,
   percentOf,
   toPaisa,
-} from './money.js'
+} from './money.ts'
 
-const medicine = (price, quantity, discount) => ({ price, quantity: String(quantity), discount })
+const medicine = (price: string, quantity: number | string, discount: number) => ({
+  price,
+  quantity: String(quantity),
+  discount,
+})
 
 describe('editPrice', () => {
-  const accepted = (typed, previous = '') => {
+  const accepted = (typed: string, previous = '') => {
     const result = editPrice(previous, typed)
     assert.equal(result.problem, null, `"${typed}" should be accepted`)
     return result.value
   }
-  const refused = (typed, previous = '12') => {
+  const refused = (typed: string, previous = '12') => {
     const result = editPrice(previous, typed)
     assert.equal(result.value, previous, `"${typed}" should leave the field unchanged`)
     return result.problem
@@ -57,7 +61,7 @@ describe('editPrice', () => {
   })
 
   test('on a device that writes 12,50, reads what is typed the same way', () => {
-    const typed = (text, previous = '') => editPrice(previous, text, ',')
+    const typed = (text: string, previous = '') => editPrice(previous, text, ',')
     assert.deepEqual(typed('12,5'), { value: '12.5', problem: null })
     assert.deepEqual(typed('12.5'), { value: '12.5', problem: null })
     // A third decimal is refused, not mistaken for "two thousand five hundred and seven".

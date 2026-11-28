@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
-import { billReducer, createBill, isPristine } from './bill.js'
+import { billReducer, createBill, isPristine } from './bill.ts'
+import type { BillAction, MedicineChanges } from './bill.ts'
 
 /** Runs a list of actions against a fresh, empty bill. */
-const play = (...actions) => actions.reduce(billReducer, createBill())
+const play = (...actions: BillAction[]) => actions.reduce(billReducer, createBill())
 
-const edit = (id, changes) => ({ type: 'edit', id, changes })
+const edit = (id: number, changes: MedicineChanges): BillAction => ({ type: 'edit', id, changes })
 
 describe('createBill', () => {
   test('starts with one blank medicine, open and ready to type into', () => {
@@ -112,13 +113,13 @@ describe('removing and clearing', () => {
       after.medicines.map((medicine) => medicine.id),
       [2],
     )
-    assert.equal(after.undo.message, 'Removed Napa')
+    assert.equal(after.undo?.message, 'Removed Napa')
     assert.deepEqual(billReducer(after, { type: 'undo' }).medicines, before.medicines)
   })
 
   test('names an unnamed medicine by its place in the list', () => {
     const after = billReducer(twoMedicines(), { type: 'remove', id: 2 })
-    assert.equal(after.undo.message, 'Removed Medicine 2')
+    assert.equal(after.undo?.message, 'Removed Medicine 2')
   })
 
   test('leaves a blank medicine behind when the last one is removed', () => {
@@ -133,7 +134,7 @@ describe('removing and clearing', () => {
     const after = billReducer(before, { type: 'clear' })
     assert.equal(after.medicines.length, 1)
     assert.ok(isPristine(after.medicines[0]))
-    assert.equal(after.undo.message, 'Cleared 2 medicines')
+    assert.equal(after.undo?.message, 'Cleared 2 medicines')
   })
 
   test('can undo a clear', () => {
@@ -152,7 +153,7 @@ describe('removing and clearing', () => {
 
   test('drops the offer to undo once the list is edited again', () => {
     const cleared = billReducer(twoMedicines(), { type: 'clear' })
-    const edited = billReducer(cleared, edit(cleared.openId, { price: '5' }))
+    const edited = billReducer(cleared, edit(cleared.openId!, { price: '5' }))
     assert.equal(edited.undo, null)
     assert.equal(billReducer(edited, { type: 'undo' }), edited)
   })

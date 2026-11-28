@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
-import { createMoney } from './currency.js'
+import { createMoney } from './currency.ts'
 
 // Locales put different kinds of space between an amount and its sign.
-const plainSpaces = (text) => text.replace(/\s/g, ' ')
+const plainSpaces = (text: string) => text.replace(/\s/g, ' ')
 
 describe('createMoney', () => {
   test('formats amounts held in paisa as taka', () => {

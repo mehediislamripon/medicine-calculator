@@ -1,7 +1,17 @@
 import { Globe } from 'lucide-react'
-import { LinkedInIcon } from './Icons.jsx'
+import type { LucideProps } from 'lucide-react'
+import type { ComponentType } from 'react'
+import { LinkedInIcon } from './Icons.tsx'
 
-const LINKS = [
+interface ProfileLink {
+  label: string
+  /** Where the link goes, for screen readers and the hover tooltip. */
+  describes: string
+  href: string
+  icon: ComponentType<LucideProps>
+}
+
+const LINKS: ProfileLink[] = [
   {
     label: 'LinkedIn',
     describes: 'LinkedIn profile',
